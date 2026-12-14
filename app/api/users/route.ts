@@ -10,7 +10,7 @@ import bcrypt from 'bcryptjs';
  * Get all users for project member selection
  * Allowed for: users with users:read permission (ADMIN) and PROJECT_MANAGER/TESTER for member selection
  */
-export async function GET() {
+export async function GET(request: Request) {
   try {
     const user = await getSessionUser();
 
@@ -30,6 +30,25 @@ export async function GET() {
         { error: 'Forbidden' },
         { status: 403 }
       );
+    }
+
+    // Deleted (archived) users list — admins only, used for restoring accounts
+    const showDeleted = new URL(request.url).searchParams.get('deleted') === 'true';
+    if (showDeleted) {
+      if (user.role?.name !== 'ADMIN' || !hasReadPermission) {
+        return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+      }
+
+      const deletedUsers = await prisma.user.findMany({
+        where: { deletedAt: { not: null } },
+        include: {
+          role: { select: { id: true, name: true } },
+          _count: { select: { projects: true, createdProjects: true } },
+        },
+        orderBy: { deletedAt: 'desc' },
+      });
+
+      return NextResponse.json({ data: deletedUsers, error: null });
     }
 
     // For PROJECT_MANAGER/TESTER, return minimal user data for selection
@@ -119,12 +138,12 @@ export const POST = hasPermission(
         );
       }
 
-      // Check if user already exists
+      // Check if user already exists (soft-deleted users can be re-created)
       const existingUser = await prisma.user.findUnique({
         where: { email },
       });
 
-      if (existingUser) {
+      if (existingUser && !existingUser.deletedAt) {
         return NextResponse.json(
           {
             data: null,
@@ -137,23 +156,37 @@ export const POST = hasPermission(
       // Hash password
       const hashedPassword = await bcrypt.hash(password, 10);
 
-      // Create user
-      const user = await prisma.user.create({
-        data: {
-          name,
-          email,
-          password: hashedPassword,
-          roleId,
-        },
-        include: {
-          role: {
-            select: {
-              id: true,
-              name: true,
-            },
+      // Email is unique even for soft-deleted users: reactivate such an account
+      // with the new data instead of failing on the unique constraint.
+      const userInclude = {
+        role: {
+          select: {
+            id: true,
+            name: true,
           },
         },
-      });
+      };
+
+      const user = existingUser
+        ? await prisma.user.update({
+            where: { id: existingUser.id },
+            data: {
+              name,
+              password: hashedPassword,
+              roleId,
+              deletedAt: null,
+            },
+            include: userInclude,
+          })
+        : await prisma.user.create({
+            data: {
+              name,
+              email,
+              password: hashedPassword,
+              roleId,
+            },
+            include: userInclude,
+          });
 
       // Send invitation email to newly created user (non-blocking, async)
       const sessionUser = await getSessionUser();

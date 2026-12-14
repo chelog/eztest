@@ -4,7 +4,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import { Avatar } from '@/frontend/reusable-elements/avatars/Avatar';
 import { Button } from '@/frontend/reusable-elements/buttons/Button';
-import { Mail, Calendar, Briefcase, Pencil, Trash2, Eye } from 'lucide-react';
+import { Mail, Calendar, Briefcase, Pencil, Trash2, Eye, RotateCcw } from 'lucide-react';
 import { formatDate } from '@/lib/date-utils';
 import { ROLE_LABELS, getRoleTextColor } from '@/lib/role-labels';
 import { getAvatarColor } from '@/lib/avatar-color';
@@ -26,6 +26,7 @@ export interface UserCardProps {
   };
   onEdit?: () => void;
   onDelete?: () => void;
+  onRestore?: () => void;
   viewHref?: string;
   showProjects?: boolean;
   /** @deprecated role is shown as a neutral label with a colored dot */
@@ -53,6 +54,7 @@ export function UserCard({
   user,
   onEdit,
   onDelete,
+  onRestore,
   viewHref,
   showProjects = true,
 }: UserCardProps) {
@@ -116,6 +118,11 @@ export function UserCard({
         {onEdit && (
           <Button variant="ghost" size="icon" onClick={onEdit} className={`${iconButton} hover:text-white`} title="Редактировать">
             <Pencil className="w-4 h-4" />
+          </Button>
+        )}
+        {onRestore && (
+          <Button variant="ghost" size="icon" onClick={onRestore} className={`${iconButton} hover:text-emerald-400`} title="Восстановить">
+            <RotateCcw className="w-4 h-4" />
           </Button>
         )}
         {onDelete && (

@@ -69,6 +69,15 @@ export class AdminUserController {
 
     return { message: UserMessages.UserDeletedSuccessfully };
   }
+
+  /**
+   * Restore a soft-deleted user (Admin only)
+   * Permission already checked by route wrapper
+   */
+  async restoreUser(userId: string) {
+    const user = await adminUserService.restoreUser(userId);
+    return { data: user, message: UserMessages.UserRestoredSuccessfully };
+  }
 }
 
 export const adminUserController = new AdminUserController();
