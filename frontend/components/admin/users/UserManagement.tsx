@@ -33,17 +33,24 @@ export default function UserManagement() {
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState<'active' | 'deleted'>('active');
   const [alert, setAlert] = useState<FloatingAlertMessage | null>(null);
+
+  const showDeleted = statusFilter === 'deleted';
+
+  useEffect(() => {
+    fetchRoles();
+  }, []);
 
   useEffect(() => {
     fetchUsers();
-    fetchRoles();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [statusFilter]);
 
   const fetchUsers = async () => {
     try {
       setLoading(true);
-      const response = await fetch('/api/users');
+      const response = await fetch(showDeleted ? '/api/users?deleted=true' : '/api/users');
       const data = await response.json();
       if (data.data) {
         setUsers(data.data);
@@ -149,6 +156,35 @@ export default function UserManagement() {
     }
   };
 
+  const handleRestoreUser = async (userId: string) => {
+    const user = users.find((u) => u.id === userId);
+    try {
+      const response = await fetch(`/api/users/${userId}/restore`, { method: 'POST' });
+      const data = await response.json();
+
+      if (!response.ok || data.error) {
+        throw new Error(data.error || 'Не удалось восстановить пользователя.');
+      }
+
+      fetchUsers();
+      setAlert({
+        type: 'success',
+        title: 'Пользователь восстановлен',
+        message: `Пользователь "${user?.name ?? ''}" успешно восстановлен.`,
+      });
+    } catch (error) {
+      setAlert({
+        type: 'error',
+        title: 'Не удалось восстановить пользователя',
+        message: error instanceof Error ? error.message : 'Не удалось восстановить пользователя.',
+      });
+    }
+  };
+
+  const statusFilterOptions: FilterOption[] = [
+    { value: 'active', label: 'Активные' },
+    { value: 'deleted', label: 'Удалённые' },
+  ];
 
   // Build role filter options from roles
   const roleFilterOptions: FilterOption[] = [
@@ -214,7 +250,7 @@ export default function UserManagement() {
             />
           }
           filters={
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 w-full">
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4 w-full">
               <div className="md:col-span-2">
                 <SearchInput
                   value={searchQuery}
@@ -228,6 +264,14 @@ export default function UserManagement() {
                   onValueChange={setRoleFilter}
                   placeholder="Роль"
                   options={roleFilterOptions}
+                />
+              </div>
+              <div>
+                <FilterDropdown
+                  value={statusFilter}
+                  onValueChange={(value) => setStatusFilter(value as 'active' | 'deleted')}
+                  placeholder="Статус"
+                  options={statusFilterOptions}
                 />
               </div>
             </div>
@@ -253,25 +297,32 @@ export default function UserManagement() {
                 },
                 createdAt: user.createdAt,
               }))}
-              title={`Все пользователи (${filteredUsers.length})`}
+              title={`${showDeleted ? 'Удалённые пользователи' : 'Все пользователи'} (${filteredUsers.length})`}
               description="Пользователи приложения и назначенные им роли"
-              emptyTitle="Пользователи не найдены"
-              emptyDescription={searchQuery ? 'Попробуйте изменить поисковый запрос' : 'Добавьте первого пользователя, чтобы начать работу'}
+              emptyTitle={showDeleted ? 'Удалённых пользователей нет' : 'Пользователи не найдены'}
+              emptyDescription={
+                searchQuery
+                  ? 'Попробуйте изменить поисковый запрос'
+                  : showDeleted
+                    ? 'Здесь появятся удалённые учётные записи, которые можно восстановить'
+                    : 'Добавьте первого пользователя, чтобы начать работу'
+              }
               emptyIcon={Users}
-              onEdit={(userId) => {
+              onEdit={showDeleted ? undefined : (userId) => {
                 const user = filteredUsers.find((u) => u.id === userId);
                 if (user) {
                   setSelectedUser(user);
                   setEditDialogOpen(true);
                 }
               }}
-              onDelete={(userId) => {
+              onDelete={showDeleted ? undefined : (userId) => {
                 const user = filteredUsers.find((u) => u.id === userId);
                 if (user) {
                   setSelectedUser(user);
                   setDeleteDialogOpen(true);
                 }
               }}
+              onRestore={showDeleted ? (userId) => handleRestoreUser(userId) : undefined}
               viewHref={(userId) => `/admin/users/${userId}`}
               showProjects={true}
             />

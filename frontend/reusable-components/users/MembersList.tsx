@@ -30,6 +30,7 @@ export interface MembersListProps {
   emptyIcon?: LucideIcon;
   onDelete?: (memberId: string, memberName: string) => void;
   onEdit?: (memberId: string) => void;
+  onRestore?: (memberId: string, memberName: string) => void;
   viewHref?: (memberId: string) => string;
   showProjects?: boolean;
   getRoleBadgeColor?: (roleName: string) => string;
@@ -62,6 +63,7 @@ export function MembersList({
   emptyIcon = Users,
   onDelete,
   onEdit,
+  onRestore,
   viewHref,
   showProjects = false,
   getRoleBadgeColor: customGetRoleBadgeColor,
@@ -104,6 +106,7 @@ export function MembersList({
                 }}
                 onDelete={onDelete ? () => onDelete(member.id, member.user.name) : undefined}
                 onEdit={onEdit ? () => onEdit(member.id) : undefined}
+                onRestore={onRestore ? () => onRestore(member.id, member.user.name) : undefined}
                 viewHref={viewHref ? viewHref(member.id) : undefined}
                 showProjects={showProjects}
                 getRoleBadgeColor={badgeColorFn}

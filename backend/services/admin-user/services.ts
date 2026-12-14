@@ -202,6 +202,34 @@ export class AdminUserService {
   }
 
   /**
+   * Restore a soft-deleted user
+   */
+  async restoreUser(userId: string) {
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+    });
+
+    if (!user) {
+      throw new NotFoundException('Пользователь не найден');
+    }
+
+    if (!user.deletedAt) {
+      throw new ValidationException('Пользователь не удалён');
+    }
+
+    return prisma.user.update({
+      where: { id: userId },
+      data: { deletedAt: null },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: { select: { id: true, name: true } },
+      },
+    });
+  }
+
+  /**
    * Send user delete notification email
    */
   async sendUserDeleteNotification(userId: string, deletedByUserId: string) {

@@ -125,6 +125,7 @@ export class UserMessages {
   static UserFetchedSuccessfully = 'Пользователь получен.';
   static UserUpdatedSuccessfully = 'Пользователь обновлён.';
   static UserDeletedSuccessfully = 'Пользователь удалён.';
+  static UserRestoredSuccessfully = 'Пользователь восстановлен.';
   static UserNotFound = 'Пользователь не найден.';
   static FetchUserDetailsFailed = 'Не удалось получить данные пользователя.';
   static UpdateUserFailed = 'Не удалось обновить пользователя.';
